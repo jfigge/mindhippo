@@ -1,0 +1,31 @@
+# Build artifacts
+/build/
+/dist/
+
+# Datasets — fetched on demand with `make dataset`, never committed.
+# (Small committed fixtures live in src/testdata/ instead.)
+/data/
+
+# Trained models — reproducible from `mindhippo train --seed`, so not committed
+*.mh
+
+# Local env files (see the *.example templates)
+/dev.env
+/release.env
+
+# Coverage & profiling
+*.out
+coverage.*
+*.prof
+*.test
+
+# Fuzzing corpus (regenerated; findings get promoted to testdata/ by hand)
+/src/**/testdata/fuzz/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+
+# Go
+/vendor/

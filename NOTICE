@@ -1,0 +1,51 @@
+mindhippo
+Copyright 2026 Jason Figge
+
+This product is licensed under the Apache License, Version 2.0 (see the LICENSE
+file in the root of this distribution).
+
+--------------------------------------------------------------------------------
+First-party implementation
+--------------------------------------------------------------------------------
+
+Every tensor operation, derivative, layer, optimiser, training loop, and model
+architecture in this repository is first-party code written against the Go
+standard library. No part of the mathematics is derived from, ported from, or
+adapted out of PyTorch, TensorFlow, JAX, Gorgonia, gonum, or any other numerical
+or machine-learning library.
+
+Where an algorithm follows a published reference — Xavier/He initialisation, the
+Adam update rule, the Box-Muller transform, backpropagation through time, scaled
+dot-product attention — the reference is cited in the source comment that
+implements it. Citing a paper is not copying an implementation, and no
+implementation has been copied.
+
+--------------------------------------------------------------------------------
+Third-party dependencies
+--------------------------------------------------------------------------------
+
+  github.com/spf13/cobra          Apache-2.0   command-line interface
+  github.com/spf13/pflag          BSD-3-Clause POSIX flags (via cobra)
+  github.com/inconshreveable/mousetrap
+                                  Apache-2.0   Windows console helper (via cobra)
+
+These are plumbing for the command-line surface only. No third-party code
+participates in the numerical work.
+
+--------------------------------------------------------------------------------
+Vendored assets
+--------------------------------------------------------------------------------
+
+  (none yet — the Swagger UI bundle arrives with feature 50 and will be recorded
+  here under its Apache-2.0 licence, unmodified.)
+
+--------------------------------------------------------------------------------
+Datasets
+--------------------------------------------------------------------------------
+
+Datasets are fetched on demand and are not redistributed in this repository,
+except for small committed test fixtures under src/testdata/ derived from the
+sources below.
+
+  (none yet — MNIST arrives with feature 30 and will be recorded here with its
+  source, licence, and citation.)
