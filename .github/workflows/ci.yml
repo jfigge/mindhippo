@@ -44,6 +44,15 @@ jobs:
       - name: cover
         run: make cover
 
+      # The console's asset checks and its browser-side unit tests. Both are
+      # gates locally; without them here, a renamed stylesheet or a broken
+      # import reaches main with CI green.
+      - name: ui
+        run: make ui
+
+      - name: e2e
+        run: make e2e
+
       - name: build
         run: make build
 

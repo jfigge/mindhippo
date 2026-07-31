@@ -15,6 +15,18 @@ jobs:
   analyze:
     name: Analyze Go
     runs-on: ubuntu-latest
+
+    # Code scanning on a **private** repository requires GitHub Advanced
+    # Security. mindhippo is private today, so the analysis itself succeeds and
+    # then the upload is rejected — failing every run for a reason that has
+    # nothing to do with the code.
+    #
+    # Gating on visibility keeps CI honest meanwhile and turns CodeQL on by
+    # itself the moment the repository is published, which is where its sibling
+    # keephippo already is. Delete this condition if Advanced Security is
+    # enabled instead.
+    if: github.event.repository.visibility == 'public'
+
     permissions:
       security-events: write
       actions: read

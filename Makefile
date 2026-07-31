@@ -44,8 +44,19 @@ LDFLAGS    := -s -w \
 	-X $(VERPKG).Branch=$(BRANCH) \
 	-X $(VERPKG).BuildTime=$(BUILD_TIME)
 
-# mindhippo has no cgo anywhere: a build is one static file on every platform.
-export CGO_ENABLED := 0
+# cgo is scoped per target rather than exported globally, because builds and
+# race-detector tests want opposite settings.
+#
+# The shipped binary has no cgo: it must be one static file on every platform,
+# and CGO_ENABLED=0 is what guarantees a dependency never quietly introduces
+# one. The race detector, however, *requires* cgo on Linux — on macOS it links
+# internally and works without, which is exactly why exporting CGO_ENABLED=0
+# globally passed locally and failed in CI on every push.
+#
+# A race-instrumented test binary is not a shipped artifact, so there is no
+# conflict: only the build targets need to be cgo-free.
+BUILD_ENV := CGO_ENABLED=0
+TEST_ENV  := CGO_ENABLED=1
 
 # Optional env files (git-ignored). release.env holds signing creds; when it is
 # absent, the sign-* targets degrade to unsigned no-ops.
@@ -111,7 +122,7 @@ lint: ## Run golangci-lint (skipped with a warning if not installed)
 	fi
 
 test: ## Run unit tests with the race detector + coverage
-	$(GO) -C $(SRC) test ./... -race -cover
+	$(TEST_ENV) $(GO) -C $(SRC) test ./... -race -cover
 
 cover: ## Per-package coverage for internal/ with the $(COVER_MIN)% gate enforced
 	@mkdir -p $(BUILD_DIR)
@@ -119,7 +130,7 @@ cover: ## Per-package coverage for internal/ with the $(COVER_MIN)% gate enforce
 	@./scripts/coverage.sh $(COVERPROFILE) $(COVER_MIN)
 
 e2e: ## Run the end-to-end integration suite (arrives in feature 50)
-	$(GO) -C $(SRC) test -tags=e2e -race -count=1 ./e2e/...
+	$(TEST_ENV) $(GO) -C $(SRC) test -tags=e2e -race -count=1 ./e2e/...
 
 vuln: ## Run govulncheck (skipped with a warning if not installed)
 	@if command -v govulncheck >/dev/null 2>&1; then \
@@ -130,19 +141,19 @@ vuln: ## Run govulncheck (skipped with a warning if not installed)
 
 # ---- build (host platform, unsigned, fast) ----
 build: ## Build the binary for the host OS/arch → build/mindhippo
-	$(GO) -C $(SRC) build -trimpath -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/$(BIN) $(PKG)
+	$(BUILD_ENV) $(GO) -C $(SRC) build -trimpath -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/$(BIN) $(PKG)
 
 build-mac: ## Build darwin amd64 + arm64
-	GOOS=darwin GOARCH=amd64 $(GO) -C $(SRC) build -trimpath -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/$(BIN)-darwin-amd64 $(PKG)
-	GOOS=darwin GOARCH=arm64 $(GO) -C $(SRC) build -trimpath -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/$(BIN)-darwin-arm64 $(PKG)
+	$(BUILD_ENV) GOOS=darwin GOARCH=amd64 $(GO) -C $(SRC) build -trimpath -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/$(BIN)-darwin-amd64 $(PKG)
+	$(BUILD_ENV) GOOS=darwin GOARCH=arm64 $(GO) -C $(SRC) build -trimpath -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/$(BIN)-darwin-arm64 $(PKG)
 
 build-linux: ## Build linux amd64 + arm64
-	GOOS=linux GOARCH=amd64 $(GO) -C $(SRC) build -trimpath -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/$(BIN)-linux-amd64 $(PKG)
-	GOOS=linux GOARCH=arm64 $(GO) -C $(SRC) build -trimpath -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/$(BIN)-linux-arm64 $(PKG)
+	$(BUILD_ENV) GOOS=linux GOARCH=amd64 $(GO) -C $(SRC) build -trimpath -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/$(BIN)-linux-amd64 $(PKG)
+	$(BUILD_ENV) GOOS=linux GOARCH=arm64 $(GO) -C $(SRC) build -trimpath -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/$(BIN)-linux-arm64 $(PKG)
 
 build-win: ## Build windows amd64 + arm64
-	GOOS=windows GOARCH=amd64 $(GO) -C $(SRC) build -trimpath -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/$(BIN)-windows-amd64.exe $(PKG)
-	GOOS=windows GOARCH=arm64 $(GO) -C $(SRC) build -trimpath -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/$(BIN)-windows-arm64.exe $(PKG)
+	$(BUILD_ENV) GOOS=windows GOARCH=amd64 $(GO) -C $(SRC) build -trimpath -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/$(BIN)-windows-amd64.exe $(PKG)
+	$(BUILD_ENV) GOOS=windows GOARCH=arm64 $(GO) -C $(SRC) build -trimpath -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/$(BIN)-windows-arm64.exe $(PKG)
 
 # ---- dist (archives) ----
 dist-mac: build-mac ## Archive darwin builds into dist/
