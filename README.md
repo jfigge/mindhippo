@@ -54,8 +54,8 @@ for the architecture and the rules no stage may contradict.
 | 20 | Layers, losses & optimisers — a network that learns XOR | ✅ done |
 | 30 | Datasets, batching & the MNIST pipeline | ✅ done |
 | 40 | The digit classifier · `mindhippo train` · the `.mh` format | ✅ done — **97.94%** |
-| 50 | Inference server · `/v1` API · Swagger UI | ⬜ next |
-| 60 | Web console at `/ui` — draw a digit, watch it classified | ⬜ |
+| 50 | Inference server · `/v1` API · API reference | ✅ done |
+| 60 | Web console at `/ui` — draw a digit, watch it classified | ⬜ next |
 | 70 | Convolutional networks | ⬜ |
 | 80 | Tokenisers, vocabularies & word embeddings | ⬜ |
 | 90 | Chat v1 — intent classification & retrieval | ⬜ |
@@ -91,7 +91,18 @@ make train                       # 97.94% test accuracy in about 90 seconds
 ./build/mindhippo predict --model build/digits.mh my-digit.png
 ```
 
-`make serve` and the browser console arrive with features 50 and 60.
+Then serve it over HTTP:
+
+```console
+./build/mindhippo serve --models build   # http://127.0.0.1:8300
+
+curl -s localhost:8300/v1/models | jq .
+curl -s -X POST localhost:8300/v1/models/digits/predict \
+  -H 'content-type: image/png' --data-binary @my-digit.png | jq .
+```
+
+The API reference is at `/docs`, the spec at `/openapi.yaml`. The browser
+console you draw in arrives with feature 60.
 
 ## Layout
 

@@ -36,6 +36,17 @@ var gradEnabled = true
 // NoGrad runs fn with tape recording disabled. Use it for inference and for
 // evaluation passes: without it, every forward pass over a validation set builds
 // a graph that is never used and never freed until the tensors go out of scope.
+//
+// **NoGrad is not safe to call from several goroutines at once.** Two concurrent
+// calls interleave their save and restore of the package-level flag, and the
+// loser can leave recording disabled for the rest of the process — a failure
+// that shows up much later, as a training run whose loss never moves.
+//
+// This is a real constraint rather than a theoretical one: the inference server
+// serves concurrently, and it deliberately does not use NoGrad. It freezes each
+// model's parameters instead, so no tape is recorded in the first place. See
+// model.Store.Add. If a concurrent caller ever genuinely needs this, the fix is
+// to stop building the tape at the source rather than to lock the flag.
 func NoGrad(fn func()) {
 	prev := gradEnabled
 	gradEnabled = false

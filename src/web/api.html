@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mindhippo API</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #ffffff; --fg: #1a1a1a; --muted: #5c6370; --line: #e2e5ea;
+    --panel: #f6f7f9; --accent: #2f6f4f; --code: #f0f2f5;
+    --get: #2f6f4f; --post: #8a5a1a;
+    --radius: 6px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16181c; --fg: #e6e8ec; --muted: #9aa3af; --line: #2a2e36;
+      --panel: #1c1f25; --accent: #6fbf8f; --code: #22262e;
+      --get: #6fbf8f; --post: #d9a05b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 2rem 1.25rem 4rem;
+    background: var(--bg); color: var(--fg);
+    font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 60rem; margin: 0 auto; }
+  h1 { font-size: 1.6rem; margin: 0 0 .25rem; }
+  h2 { font-size: 1.05rem; margin: 2.5rem 0 .75rem; padding-bottom: .3rem; border-bottom: 1px solid var(--line); }
+  .lede { color: var(--muted); margin: 0 0 1.5rem; }
+  .note {
+    background: var(--panel); border-left: 3px solid var(--accent);
+    padding: .75rem 1rem; border-radius: 0 var(--radius) var(--radius) 0; margin: 1.25rem 0;
+  }
+  code, pre { font-family: var(--mono); font-size: 13px; }
+  pre {
+    background: var(--code); padding: .75rem 1rem; border-radius: var(--radius);
+    overflow-x: auto; margin: .5rem 0;
+  }
+  .endpoint { border: 1px solid var(--line); border-radius: var(--radius); margin: .75rem 0; overflow: hidden; }
+  .endpoint > summary {
+    cursor: pointer; padding: .7rem 1rem; display: flex; gap: .75rem;
+    align-items: baseline; background: var(--panel); list-style: none;
+  }
+  .endpoint > summary::-webkit-details-marker { display: none; }
+  .method { font: 600 12px/1 var(--mono); letter-spacing: .05em; padding: .3rem .5rem; border-radius: 3px; border: 1px solid currentColor; }
+  .method.get { color: var(--get); }
+  .method.post { color: var(--post); }
+  .path { font-family: var(--mono); font-weight: 600; }
+  .summary-text { color: var(--muted); margin-left: auto; font-size: .9em; }
+  .body { padding: 1rem; border-top: 1px solid var(--line); }
+  table { border-collapse: collapse; width: 100%; margin: .5rem 0; font-size: .93em; }
+  th, td { text-align: left; padding: .4rem .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td:first-child { font-family: var(--mono); white-space: nowrap; }
+  button {
+    font: inherit; padding: .45rem .9rem; border-radius: var(--radius);
+    border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer;
+  }
+  button:hover { background: var(--accent); color: var(--bg); }
+  button:disabled { opacity: .5; cursor: default; }
+  .try { margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--line); }
+  .try-row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+  input[type=text] {
+    font: inherit; font-family: var(--mono); padding: .4rem .6rem;
+    border: 1px solid var(--line); border-radius: var(--radius);
+    background: var(--bg); color: var(--fg); min-width: 8rem;
+  }
+  .out { margin-top: .75rem; }
+  .out:empty { display: none; }
+  .status { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  a { color: var(--accent); }
+  footer { margin-top: 3rem; color: var(--muted); font-size: .9em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>mindhippo API</h1>
+  <p class="lede">
+    Inference over models this server loaded from disk. Every tensor operation
+    behind these endpoints is first-party Go — there is no framework, no GPU,
+    and no hosted language model involved.
+  </p>
+
+  <div class="note">
+    <strong>No authentication.</strong> The server binds <code>127.0.0.1</code>
+    by default and is meant for local use. The machine-readable spec is at
+    <a href="/openapi.yaml">/openapi.yaml</a>.
+  </div>
+
+  <h2>Response envelopes</h2>
+  <pre>{"data": { … }, "warnings": []}
+{"errors": ["model not found: digits"]}</pre>
+
+  <h2>Endpoints</h2>
+
+  <details class="endpoint" open>
+    <summary><span class="method get">GET</span><span class="path">/v1/health</span>
+      <span class="summary-text">Is the process up?</span></summary>
+    <div class="body">
+      <p>Reports only that the server is running — not that it can do anything
+      useful. Use <code>/v1/ready</code> for that.</p>
+      <div class="try try-get" data-path="/v1/health"></div>
+    </div>
+  </details>
+
+  <details class="endpoint">
+    <summary><span class="method get">GET</span><span class="path">/v1/ready</span>
+      <span class="summary-text">Can it serve a prediction?</span></summary>
+    <div class="body">
+      <p>Returns <code>503</code> when the server is up but no model loaded.</p>
+      <div class="try try-get" data-path="/v1/ready"></div>
+    </div>
+  </details>
+
+  <details class="endpoint">
+    <summary><span class="method get">GET</span><span class="path">/v1/models</span>
+      <span class="summary-text">List loaded models</span></summary>
+    <div class="body">
+      <p>Includes models that failed to load, each with <code>status: "error"</code>
+      and the reason — one broken file does not hide the working ones.</p>
+      <div class="try try-get" data-path="/v1/models"></div>
+    </div>
+  </details>
+
+  <details class="endpoint">
+    <summary><span class="method get">GET</span><span class="path">/v1/models/{name}</span>
+      <span class="summary-text">Describe one model</span></summary>
+    <div class="body">
+      <p>Architecture, parameter count, class labels, the preprocessing
+      transform, and the full training provenance — dataset, epochs, optimiser,
+      seed and final accuracy.</p>
+      <div class="try try-model" data-path="/v1/models/"></div>
+    </div>
+  </details>
+
+  <details class="endpoint">
+    <summary><span class="method post">POST</span><span class="path">/v1/models/{name}/predict</span>
+      <span class="summary-text">Classify an input</span></summary>
+    <div class="body">
+      <p>Three encodings, all landing on the same tensor:</p>
+      <table>
+        <tr><th>Content-Type</th><th>Body</th></tr>
+        <tr><td>application/json</td><td><code>{"pixels": [784 floats in 0..1]}</code></td></tr>
+        <tr><td>application/json</td><td><code>{"image": "data:image/png;base64,…"}</code></td></tr>
+        <tr><td>image/png · image/jpeg</td><td>the raw bytes</td></tr>
+      </table>
+      <p>The image forms go through the same preprocessing the training data
+      went through — cropped to the ink, scaled to a 20×20 box preserving
+      aspect, centred by centre of mass in a 28×28 field. A model trained on
+      MNIST has never seen a digit that fills the frame, and will confidently
+      produce nonsense for one that does.</p>
+
+      <p>Set <code>"include_preprocessed": true</code> to get back the 28×28 the
+      model actually saw.</p>
+
+      <pre>curl -X POST localhost:8300/v1/models/digits/predict \
+  -H 'content-type: image/png' --data-binary @digit.png</pre>
+
+      <table>
+        <tr><th>Status</th><th>Meaning</th></tr>
+        <tr><td>400</td><td>Malformed JSON, undecodable image, missing field</td></tr>
+        <tr><td>404</td><td>No model of that name</td></tr>
+        <tr><td>413</td><td>Body over the server's limit</td></tr>
+        <tr><td>415</td><td>Unsupported content type</td></tr>
+        <tr><td>422</td><td>Wrong pixel count, value outside [0,1], or a blank image</td></tr>
+        <tr><td>503</td><td>The model exists but failed to load</td></tr>
+      </table>
+
+      <div class="try try-predict" data-path="/v1/models/"></div>
+    </div>
+  </details>
+
+  <footer>
+    mindhippo · <a href="/openapi.yaml">OpenAPI spec</a> ·
+    <a href="/ui">console</a> ·
+    Apache-2.0
+  </footer>
+</main>
+
+<script type="module">
+// A small first-party "try it" harness. No framework, no bundler, no CDN —
+// every byte of this page is served from the binary and works offline.
+
+const show = (out, status, body) => {
+  out.innerHTML = "";
+  const label = document.createElement("div");
+  label.className = "status";
+  label.textContent = status;
+  const pre = document.createElement("pre");
+  pre.textContent = body;
+  out.append(label, pre);
+};
+
+const call = async (out, path, options = {}) => {
+  try {
+    const started = performance.now();
+    const res = await fetch(path, options);
+    const text = await res.text();
+    const ms = Math.round(performance.now() - started);
+    let body = text;
+    try { body = JSON.stringify(JSON.parse(text), null, 2); } catch { /* not JSON */ }
+    show(out, `${res.status} ${res.statusText} · ${ms} ms`, body);
+  } catch (err) {
+    show(out, "request failed", String(err));
+  }
+};
+
+const outputFor = (host) => {
+  const out = document.createElement("div");
+  out.className = "out";
+  host.append(out);
+  return out;
+};
+
+// Plain GETs.
+for (const host of document.querySelectorAll(".try-get")) {
+  const row = document.createElement("div");
+  row.className = "try-row";
+  const button = document.createElement("button");
+  button.textContent = "Send request";
+  row.append(button);
+  host.append(row);
+
+  const out = outputFor(host);
+  button.addEventListener("click", () => call(out, host.dataset.path));
+}
+
+// GETs that need a model name.
+for (const host of document.querySelectorAll(".try-model")) {
+  const row = document.createElement("div");
+  row.className = "try-row";
+  const input = document.createElement("input");
+  input.type = "text";
+  input.value = "digits";
+  input.setAttribute("aria-label", "model name");
+  const button = document.createElement("button");
+  button.textContent = "Send request";
+  row.append(input, button);
+  host.append(row);
+
+  const out = outputFor(host);
+  button.addEventListener("click", () => call(out, host.dataset.path + encodeURIComponent(input.value)));
+}
+
+// Predict, against a synthetic input so the button works with no image to hand.
+for (const host of document.querySelectorAll(".try-predict")) {
+  const row = document.createElement("div");
+  row.className = "try-row";
+  const input = document.createElement("input");
+  input.type = "text";
+  input.value = "digits";
+  input.setAttribute("aria-label", "model name");
+  const button = document.createElement("button");
+  button.textContent = "Send a blank 784-pixel request";
+  row.append(input, button);
+  host.append(row);
+
+  const out = outputFor(host);
+  button.addEventListener("click", () => {
+    // All zeros: a valid request the model will answer with low confidence.
+    // The console at /ui is where you draw a real digit.
+    const pixels = new Array(784).fill(0);
+    call(out, `${host.dataset.path}${encodeURIComponent(input.value)}/predict`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ pixels }),
+    });
+  });
+}
+</script>
+</body>
+</html>

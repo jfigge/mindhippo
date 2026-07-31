@@ -1,0 +1,318 @@
+openapi: 3.0.3
+
+info:
+  title: mindhippo
+  version: "1.0.0"
+  description: |
+    The inference API of mindhippo — a machine-learning runtime written from
+    scratch in pure Go, with no framework, no GPU, and no hosted language model
+    behind it.
+
+    The server never trains. It loads immutable `.mh` model files and runs
+    forward passes, so a request cannot change what a model does.
+
+    **There is no authentication.** The server binds `127.0.0.1` by default and
+    is intended for local use; binding a non-loopback address prints a warning
+    at startup.
+
+    Every response uses one of two envelopes:
+
+    ```json
+    {"data": { }, "warnings": []}
+    {"errors": ["model not found: digits"]}
+    ```
+  license:
+    name: Apache-2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0
+
+servers:
+  - url: http://127.0.0.1:8300
+    description: The default local address
+
+tags:
+  - name: health
+    description: Liveness and readiness
+  - name: models
+    description: Discovering what is loaded
+  - name: inference
+    description: Classifying an input
+
+paths:
+  /v1/health:
+    get:
+      tags: [health]
+      summary: Is the process up?
+      description: |
+        Reports only that the server is running. It says nothing about whether
+        any model loaded — see `/v1/ready` for that. Conflating the two is how a
+        load balancer ends up routing traffic to a server that can do nothing.
+      responses:
+        "200":
+          description: The process is up.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      status: { type: string, example: ok }
+
+  /v1/ready:
+    get:
+      tags: [health]
+      summary: Can the server actually serve a prediction?
+      responses:
+        "200":
+          description: At least one model loaded successfully.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReadyEnvelope" }
+        "503":
+          description: Up, but no usable models.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReadyEnvelope" }
+
+  /v1/models:
+    get:
+      tags: [models]
+      summary: List every loaded model
+      description: |
+        Includes models that failed to load, each with `status: error` and the
+        reason. One broken file does not hide the working ones.
+      responses:
+        "200":
+          description: The models this server knows about.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      models:
+                        type: array
+                        items: { $ref: "#/components/schemas/Model" }
+
+  /v1/models/{name}:
+    get:
+      tags: [models]
+      summary: Describe one model
+      parameters:
+        - $ref: "#/components/parameters/ModelName"
+      responses:
+        "200":
+          description: The model's architecture and training provenance.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Model" }
+        "404":
+          description: No model of that name.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Errors" }
+
+  /v1/models/{name}/predict:
+    post:
+      tags: [inference]
+      summary: Classify an input
+      description: |
+        Accepts three encodings, all of which land on the same tensor:
+
+        1. `application/json` with `pixels`: an array of `inputs` floats in
+           `[0, 1]`, already preprocessed.
+        2. `application/json` with `image`: a PNG or JPEG as a base64 string or
+           a `data:` URL. This is what the browser console sends.
+        3. `image/png` or `image/jpeg` as the raw body, for `curl --data-binary`.
+
+        The two image forms are put through the **same preprocessing the
+        training data went through** — cropped to the ink, scaled to a 20×20 box
+        preserving aspect, and centred by centre of mass in a 28×28 field. A
+        model trained on MNIST has never seen a digit that fills the frame or
+        sits in a corner, and will confidently produce nonsense for one that
+        does.
+
+        The response carries the full probability distribution, not just the
+        winner: an API that reports only the argmax cannot be debugged.
+      parameters:
+        - $ref: "#/components/parameters/ModelName"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PredictRequest" }
+          image/png:
+            schema: { type: string, format: binary }
+          image/jpeg:
+            schema: { type: string, format: binary }
+      responses:
+        "200":
+          description: The classification.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/Prediction" }
+        "400":
+          description: Malformed JSON, an undecodable image, or a missing field.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Errors" }
+        "404":
+          description: No model of that name.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Errors" }
+        "413":
+          description: The body exceeds the server's limit.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Errors" }
+        "415":
+          description: Unsupported content type.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Errors" }
+        "422":
+          description: |
+            Well-formed but unusable — the wrong number of pixels, a value
+            outside `[0, 1]`, a non-finite value, or a blank image.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Errors" }
+        "503":
+          description: The model exists but failed to load.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Errors" }
+
+components:
+  parameters:
+    ModelName:
+      name: name
+      in: path
+      required: true
+      description: The model's name — its filename without the `.mh` suffix.
+      schema: { type: string, example: digits }
+
+  schemas:
+    Errors:
+      type: object
+      required: [errors]
+      properties:
+        errors:
+          type: array
+          items: { type: string }
+          example: ["model not found: digits"]
+
+    ReadyEnvelope:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            status: { type: string, example: ready }
+            models: { type: integer, description: Entries found, loaded or not. }
+            usable: { type: integer, description: Entries that actually loaded. }
+        warnings:
+          type: array
+          items: { type: string }
+
+    Model:
+      type: object
+      properties:
+        name: { type: string, example: digits }
+        architecture: { type: string, example: mlp }
+        parameters: { type: integer, example: 101770 }
+        input_shape:
+          type: array
+          items: { type: integer }
+          example: [784]
+        classes:
+          type: array
+          items: { type: string }
+          example: ["0","1","2","3","4","5","6","7","8","9"]
+        transform:
+          type: string
+          description: |
+            The preprocessing applied to the training features, which the server
+            reproduces exactly at inference time.
+          example: scale255
+        status:
+          type: string
+          enum: [ready, error]
+        error:
+          type: string
+          description: Present only when `status` is `error`.
+        provenance:
+          type: object
+          description: How the model was made.
+          properties:
+            dataset: { type: string, example: mnist-train }
+            examples: { type: integer, example: 60000 }
+            epochs: { type: integer, example: 15 }
+            optimizer: { type: string, example: adam }
+            seed:
+              type: integer
+              format: int64
+              description: The same seed reproduces the run exactly.
+            test_accuracy: { type: number, format: double, example: 0.9794 }
+            train_seconds: { type: number, format: double }
+            created_at: { type: string, format: date-time }
+
+    PredictRequest:
+      type: object
+      description: Supply exactly one of `pixels` or `image`.
+      properties:
+        pixels:
+          type: array
+          items: { type: number, format: float }
+          description: |
+            Already-preprocessed values in `[0, 1]`, one per model input.
+        image:
+          type: string
+          description: |
+            A PNG or JPEG as base64, or a full `data:image/png;base64,…` URL.
+        include_preprocessed:
+          type: boolean
+          default: false
+          description: |
+            Return the preprocessed input the model actually received. The
+            browser console displays it, which turns "why did it say 3?" into
+            something you can look at.
+
+    Prediction:
+      type: object
+      properties:
+        model: { type: string, example: digits }
+        class: { type: integer, example: 7 }
+        label: { type: string, example: "7" }
+        confidence:
+          type: number
+          format: double
+          description: The probability assigned to the winning class.
+          example: 0.9942
+        classes:
+          type: array
+          items: { type: string }
+        probabilities:
+          type: array
+          items: { type: number, format: double }
+          description: One probability per class, summing to 1.
+        inference_micros:
+          type: integer
+          format: int64
+          description: How long the forward pass took, in microseconds.
+        preprocessed:
+          type: array
+          items: { type: number, format: float }
+          description: |
+            The input as the model received it. Present only when
+            `include_preprocessed` was set.
