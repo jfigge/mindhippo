@@ -62,6 +62,9 @@ func TestGradElementwiseUnary(t *testing.T) {
 		{"Log", positive, func(x *Tensor) *Tensor { return x.Log() }},
 		{"Sqrt", positive, func(x *Tensor) *Tensor { return x.Sqrt() }},
 		{"Abs", mixed, func(x *Tensor) *Tensor { return x.Abs() }},
+		{"Tanh", mixed, func(x *Tensor) *Tensor { return x.Tanh() }},
+		// Values kept clear of the clamp boundaries, where the derivative jumps.
+		{"Clamp", mixed, func(x *Tensor) *Tensor { return x.Clamp(-2, 2) }},
 		{"Pow2", mixed, func(x *Tensor) *Tensor { return x.Pow(2) }},
 		{"Pow3", mixed, func(x *Tensor) *Tensor { return x.Pow(3) }},
 		{"PowHalf", positive, func(x *Tensor) *Tensor { return x.Pow(0.5) }},
@@ -175,6 +178,49 @@ func TestGradShapeOps(t *testing.T) {
 			return in[0].Flatten().Pow(3).Sum()
 		}, x.Clone())
 	})
+	t.Run("GatherRows", func(t *testing.T) {
+		gradcheck(t, func(in []*Tensor) *Tensor {
+			return in[0].GatherRows([]int{2, 0}).Pow(2).Sum()
+		}, x.Clone())
+	})
+}
+
+func TestGatherRows(t *testing.T) {
+	x := mat([]int{3, 4},
+		1, 2, 3, 4,
+		5, 6, 7, 8,
+		9, 10, 11, 12)
+
+	got := x.GatherRows([]int{0, 3, 1})
+	if want := []int{3, 1}; !slices.Equal(got.Shape(), want) {
+		t.Errorf("shape = %v, want %v", got.Shape(), want)
+	}
+	if want := []float32{1, 8, 10}; !slices.Equal(got.Data(), want) {
+		t.Errorf("data = %v, want %v", got.Data(), want)
+	}
+
+	assertPanics(t, "non-2D", func() { mat([]int{3}, 1, 2, 3).GatherRows([]int{0}) })
+	assertPanics(t, "wrong index count", func() { x.GatherRows([]int{0}) })
+	assertPanics(t, "index out of range", func() { x.GatherRows([]int{0, 9, 0}) })
+}
+
+func TestClampForward(t *testing.T) {
+	x := mat([]int{5}, -5, -1, 0, 1, 5)
+	if got, want := x.Clamp(-2, 2).Data(), []float32{-2, -1, 0, 1, 2}; !slices.Equal(got, want) {
+		t.Errorf("Clamp = %v, want %v", got, want)
+	}
+	assertPanics(t, "inverted range", func() { x.Clamp(2, -2) })
+}
+
+func TestTanhForward(t *testing.T) {
+	x := mat([]int{3}, 0, 100, -100)
+	got := x.Tanh().Data()
+	if got[0] != 0 {
+		t.Errorf("tanh(0) = %v, want 0", got[0])
+	}
+	if got[1] != 1 || got[2] != -1 {
+		t.Errorf("tanh should saturate to +/-1, got %v", got)
+	}
 }
 
 func TestGradMatMul(t *testing.T) {

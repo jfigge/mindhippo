@@ -107,6 +107,47 @@ func (t *Tensor) Slice(axis, start, end int) *Tensor {
 	})
 }
 
+// GatherRows selects one element from each row of a 2-D tensor: element
+// indices[i] of row i. The result has shape (rows, 1).
+//
+// This is what a classification loss needs — "how confident was the model in the
+// answer that was actually correct?" — for each example in the batch.
+//
+//	backward: the gradient reaches only the selected elements. Every other score
+//	in the row could have been anything without changing what was picked.
+//
+// The alternative, multiplying by a one-hot matrix, computes the same thing but
+// allocates rows x classes floats to do it. That is harmless for ten digit
+// classes and ruinous for a language model's vocabulary.
+func (t *Tensor) GatherRows(indices []int) *Tensor {
+	if len(t.shape) != 2 {
+		panic(fmt.Sprintf("tensor.GatherRows: needs a 2-D tensor, got %s", shapeString(t.shape)))
+	}
+	rows, cols := t.shape[0], t.shape[1]
+	if len(indices) != rows {
+		panic(fmt.Sprintf("tensor.GatherRows: %d indices for %d rows", len(indices), rows))
+	}
+
+	picked := make([]int, rows)
+	data := make([]float32, rows)
+	for i, c := range indices {
+		if c < 0 || c >= cols {
+			panic(fmt.Sprintf("tensor.GatherRows: index %d at row %d out of range for %d columns",
+				c, i, cols))
+		}
+		picked[i] = i*cols + c
+		data[i] = t.data[picked[i]]
+	}
+
+	return newFromOp([]int{rows, 1}, data, "gatherrows", []*Tensor{t}, func(g []float32) {
+		ga := make([]float32, len(t.data))
+		for i, off := range picked {
+			ga[off] += g[i]
+		}
+		t.accumulate(ga)
+	})
+}
+
 // Concat joins tensors along one axis. Every input must have the same shape
 // apart from that axis.
 //

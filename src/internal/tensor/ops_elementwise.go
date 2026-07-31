@@ -200,6 +200,42 @@ func (t *Tensor) Sqrt() *Tensor {
 		func(_, y, g float32) float32 { return g / (2 * y) })
 }
 
+// Tanh returns the hyperbolic tangent elementwise.
+//
+//	d/da tanh(a) = 1 - tanh²(a)
+//
+// It squashes the whole real line into (-1, 1), and its derivative is expressed
+// entirely in terms of its own output — which is why it was the default hidden
+// activation for decades, and why it survives inside LSTM gates today.
+func (t *Tensor) Tanh() *Tensor {
+	return unaryOp(t, "tanh",
+		func(x float32) float32 { return float32(math.Tanh(float64(x))) },
+		func(_, y, g float32) float32 { return g * (1 - y*y) })
+}
+
+// Clamp limits every element to the range [lo, hi].
+//
+//	d/da clamp(a) = 1 inside the range, 0 outside
+//
+// Elements outside the range are held at the boundary, so moving them changes
+// nothing and their gradient is zero. The derivative at exactly lo or hi is
+// undefined; this treats the boundaries as inside.
+func (t *Tensor) Clamp(lo, hi float32) *Tensor {
+	if lo > hi {
+		panic(fmt.Sprintf("tensor.Clamp: lo %g is above hi %g", lo, hi))
+	}
+	return unaryOp(t, fmt.Sprintf("clamp(%g,%g)", lo, hi),
+		func(x float32) float32 {
+			return min(max(x, lo), hi)
+		},
+		func(x, _, g float32) float32 {
+			if x < lo || x > hi {
+				return 0
+			}
+			return g
+		})
+}
+
 // Abs returns the absolute value elementwise.
 //
 //	d/da |a| = sign(a)
