@@ -56,7 +56,7 @@ export CGO_ENABLED := 0
 
 .PHONY: all help version info install dev debug fmt fmt-check lint test cover e2e vuln \
 	build build-mac build-linux build-win dist-mac dist-linux dist-win \
-	sign-mac sign-win release dataset train ui docs site clean
+	sign-mac sign-win release dataset dataset-info train ui docs site clean
 
 # ---- meta ----
 all: clean fmt lint test build ## Full pipeline: clean → fmt → lint → test → build
@@ -181,10 +181,11 @@ release: ## Cut a release: make release VERSION=1.2.3 (arrives with the website 
 	@exit 1
 
 # ---- machine learning ----
-dataset: ## Fetch MNIST into data/ (arrives in feature 30)
-	@echo "dataset: not wired yet — arrives with feature 30 (features/30-data-pipeline.md)"
-	@echo "         it will fetch MNIST into $(DATA_DIR)/mnist and verify SHA-256."
-	@exit 1
+dataset: ## Fetch MNIST into data/ (verifies SHA-256; the only network call)
+	$(GO) -C $(SRC) run $(PKG) dataset fetch --dir $(DATA_DIR)
+
+dataset-info: ## Describe the fetched dataset (make dataset-info SHOW=3 to draw examples)
+	$(GO) -C $(SRC) run $(PKG) dataset info --dir $(DATA_DIR) --show $(or $(SHOW),0)
 
 train: ## Train the digit classifier (arrives in feature 40)
 	@echo "train: not wired yet — arrives with feature 40 (features/40-digit-classifier.md)"

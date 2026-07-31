@@ -52,8 +52,8 @@ for the architecture and the rules no stage may contradict.
 | 00 | Project scaffold · Makefile · CI · `mindhippo` binary | ✅ done |
 | 10 | Tensor core & reverse-mode autograd | ✅ done |
 | 20 | Layers, losses & optimisers — a network that learns XOR | ✅ done |
-| 30 | Datasets, batching & the MNIST pipeline | ⬜ next |
-| 40 | The digit classifier · `mindhippo train` · the `.mh` format | ⬜ |
+| 30 | Datasets, batching & the MNIST pipeline | ✅ done |
+| 40 | The digit classifier · `mindhippo train` · the `.mh` format | ⬜ next |
 | 50 | Inference server · `/v1` API · Swagger UI | ⬜ |
 | 60 | Web console at `/ui` — draw a digit, watch it classified | ⬜ |
 | 70 | Convolutional networks | ⬜ |

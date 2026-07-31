@@ -47,5 +47,19 @@ Datasets are fetched on demand and are not redistributed in this repository,
 except for small committed test fixtures under src/testdata/ derived from the
 sources below.
 
-  (none yet — MNIST arrives with feature 30 and will be recorded here with its
-  source, licence, and citation.)
+  MNIST handwritten digit database
+    Yann LeCun (Courant Institute, NYU), Corinna Cortes (Google Labs), and
+    Christopher J.C. Burges (Microsoft Research).
+    Licence: Creative Commons Attribution-Share Alike 3.0.
+    Fetched by `make dataset` from the mirror at
+    https://ossci-datasets.s3.amazonaws.com/mnist/ into the git-ignored data/
+    directory; each archive's SHA-256 is verified before extraction.
+
+    Cite as: Y. LeCun, L. Bottou, Y. Bengio, and P. Haffner, "Gradient-based
+    learning applied to document recognition", Proceedings of the IEEE, 86(11),
+    2278-2324, 1998.
+
+    A derived 200-example subset (100 train, 100 test, class-balanced) is
+    committed under src/testdata/mnist-subset/ so the test suite can exercise
+    real data without a download. It is redistributed here under the same
+    CC BY-SA 3.0 terms, and is regenerable — see TestGenerateSubset.
