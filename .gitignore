@@ -13,9 +13,11 @@
 /dev.env
 /release.env
 
-# Coverage & profiling
+# Coverage & profiling artifacts.
+# Note the narrow patterns: a broad `coverage.*` also matches scripts/coverage.sh,
+# which is source, and silently untracks it.
 *.out
-coverage.*
+coverage.html
 *.prof
 *.test
 

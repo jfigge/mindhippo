@@ -14,6 +14,11 @@ DIST_DIR   := $(CURDIR)/dist
 DATA_DIR   := $(CURDIR)/data
 VERPKG     := $(MODULE)/internal/version
 
+# Minimum per-package statement coverage for internal/, enforced by `make cover`
+# and by CI. See CLAUDE.md — it is a gate, not an aspiration.
+COVER_MIN    := 90
+COVERPROFILE := $(BUILD_DIR)/coverage.out
+
 # Make tools installed by `make install` (gofumpt, golangci-lint, govulncheck)
 # discoverable even when the Go bin dir is not on the user's PATH.
 GOBIN := $(shell $(GO) env GOBIN)
@@ -49,7 +54,7 @@ export CGO_ENABLED := 0
 
 .DEFAULT_GOAL := all
 
-.PHONY: all help version info install dev debug fmt fmt-check lint test e2e vuln \
+.PHONY: all help version info install dev debug fmt fmt-check lint test cover e2e vuln \
 	build build-mac build-linux build-win dist-mac dist-linux dist-win \
 	sign-mac sign-win release dataset train ui docs site clean
 
@@ -107,6 +112,11 @@ lint: ## Run golangci-lint (skipped with a warning if not installed)
 
 test: ## Run unit tests with the race detector + coverage
 	$(GO) -C $(SRC) test ./... -race -cover
+
+cover: ## Per-package coverage for internal/ with the $(COVER_MIN)% gate enforced
+	@mkdir -p $(BUILD_DIR)
+	@$(GO) -C $(SRC) test ./internal/... -covermode=atomic -coverprofile=$(COVERPROFILE) >/dev/null
+	@./scripts/coverage.sh $(COVERPROFILE) $(COVER_MIN)
 
 e2e: ## Run the end-to-end integration suite (arrives in feature 50)
 	$(GO) -C $(SRC) test -tags=e2e -race -count=1 ./e2e/...

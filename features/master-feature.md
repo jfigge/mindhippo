@@ -186,6 +186,20 @@ made. Stage 40 defines it; every later stage uses it unchanged.
 Full-dataset training is **never** in `make test`. The committed subset keeps the unit
 suite under a few seconds; `make train` does the real thing.
 
+**Coverage is a gate at 90 %** for every package under `internal/`, enforced by
+`make cover` and by CI. Packages with no executable statements — the `doc.go`
+placeholders holding a stage's seat — are exempt automatically, since they
+contribute nothing to the profile.
+
+The number is a floor, not the goal. Executing 90 % of statements says nothing about
+whether the assertions meant anything, which is why the rows above are written as
+*what is proven* rather than *what is run*: gradchecks against finite differences,
+optimisers against a closed-form minimum, and stage 20's no-hidden-layer negative
+control. Coverage chased with tests that call code without asserting on it is worse
+than no coverage, because it reports safety that is not there. Where a branch is
+genuinely not worth testing, the honest fix is nearly always to delete the branch —
+unreachable defensive code is not protection.
+
 ### 2.9 Performance posture
 
 Stages 10–130 are written for **clarity first**. The naive triple-loop matmul stays
@@ -195,6 +209,30 @@ naive implementation in the repo as the reference the fast path is tested agains
 Premature optimisation here would cost the entire point of the project. The one
 exception is that data layout is row-major contiguous from day one, because changing
 that later would touch everything.
+
+### 2.10 File size and structure — no god files
+
+One file holds one coherent concern, and its name says which. A non-test `.go` file
+past **300 lines** is a smell to act on; past **500** it gets split, not justified.
+The same applies inside the file: a type carrying unrelated responsibilities, a
+function past ~60 lines, or a parameter list past ~5 all say the seam is in the wrong
+place.
+
+**There is no `util.go`, `helpers.go`, `common.go`, or `misc.go` in this repository,
+and there never will be.** Those are god files with a modest name. They begin as two
+harmless functions and become the place everything lands because nobody had to decide
+where it belonged, and by then the dependency graph runs through them. When a helper
+has no obvious home, that is information rather than an inconvenience: a concept has
+not been named yet. Name it, and the helper has a home.
+
+Stage 10's file split is the model every later stage copies — `shape.go`,
+`autograd.go`, `ops_elementwise.go`, `ops_reduce.go`, `ops_matmul.go`, `ops_shape.go`,
+`gradcheck.go`. Each is one idea, readable start to finish in a sitting. That is not
+incidental to a teaching repository; a file nobody can hold in their head teaches
+nothing, whatever it contains.
+
+Test files may run longer where table-driven cases justify it, but they split along
+the same concerns as the code they cover.
 
 ---
 
@@ -321,11 +359,18 @@ files, and decodes user-supplied images.
 A stage is done when:
 
 1. `make` (clean → fmt → lint → test → build) is **green**.
-2. The stage's own acceptance criteria in its plan file are met and demonstrated.
-3. New differentiable ops have gradcheck tests; new endpoints have envelope tests.
-4. `openapi.yaml` matches reality, if the stage touched the API.
-5. The plan file has moved to `features/done/`.
-6. `README.md`'s stage table is updated.
+2. `make cover` passes — every package under `internal/` at 90 % or above.
+3. The stage's own acceptance criteria in its plan file are met and demonstrated.
+4. New differentiable ops have gradcheck tests; new endpoints have envelope tests.
+5. `openapi.yaml` matches reality, if the stage touched the API.
+6. No file has grown into a god file (§2.10).
+7. The plan file has moved to `features/done/`.
+8. `README.md`'s stage table is updated.
+
+The same gate applies at a much smaller grain: **`fmt`, `lint`, and `test` are run
+and green before any change is reported complete**, one-line changes included. This
+is a completion gate, not a pre-push ritual, and "it compiled" is not a substitute
+for running it.
 
 Changes land on feature branches via PR, DCO signed off (`git commit -s`). **Commits
 are never made automatically** — the maintainer reviews and commits.

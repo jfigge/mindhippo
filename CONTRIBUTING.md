@@ -21,8 +21,13 @@ is `spf13/cobra`, and nothing else). Any addition needs an entry in
 
 ```console
 make          # clean → fmt → lint → test → build — must be green
+make cover    # ≥90% per package under internal/ — a gate, not a target
 make vuln     # govulncheck
 ```
+
+`fmt`, `lint`, and `test` are the completion gate for **every** change, including
+one-line ones. A change that has not been formatted, linted, and tested is not
+finished.
 
 Plus, where they apply:
 
@@ -34,6 +39,10 @@ Plus, where they apply:
   the same change**. The spec is part of the API, not documentation of it.
 - **Anything with randomness?** It draws from an explicitly passed `*rand.Rand`,
   never the global source, and the result must be reproducible from a seed.
+- **File getting long?** Split it. One file holds one coherent concern; past ~300
+  lines that is rarely still true, and past 500 it is not. There is no `util.go`,
+  `helpers.go`, or `common.go` here — a helper with no obvious home means a
+  concept has not been named yet.
 - **New Go file?** It carries the SPDX header:
 
   ```go

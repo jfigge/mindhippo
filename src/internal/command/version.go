@@ -23,9 +23,9 @@ func newVersionCommand() *cobra.Command {
 				return err
 			}
 			if format == formatJSON {
-				return writeJSON(stdout(cmd), map[string]string{"version": version.String()})
+				return writeJSON(cmd.OutOrStdout(), map[string]string{"version": version.String()})
 			}
-			fmt.Fprintln(stdout(cmd), version.String())
+			fmt.Fprintln(cmd.OutOrStdout(), version.String())
 			return nil
 		},
 	}
@@ -48,10 +48,10 @@ absence tells you the binary did not come from "make build".`,
 			}
 			info := version.Current()
 			if format == formatJSON {
-				return writeJSON(stdout(cmd), info)
+				return writeJSON(cmd.OutOrStdout(), info)
 			}
 
-			tw := tabwriter.NewWriter(stdout(cmd), 0, 0, 1, ' ', 0)
+			tw := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 0, 1, ' ', 0)
 			for _, row := range [][2]string{
 				{"version:", info.Version},
 				{"branch:", info.Branch},

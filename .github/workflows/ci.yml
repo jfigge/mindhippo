@@ -41,6 +41,9 @@ jobs:
       - name: test
         run: make test
 
+      - name: cover
+        run: make cover
+
       - name: build
         run: make build
 

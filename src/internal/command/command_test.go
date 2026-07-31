@@ -6,9 +6,12 @@ package command
 import (
 	"bytes"
 	"encoding/json"
+	"os"
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/spf13/cobra"
 
 	"github.com/jfigge/mindhippo/internal/version"
 )
@@ -81,12 +84,26 @@ func TestInfoJSONRoundTrips(t *testing.T) {
 }
 
 func TestUnknownFormatIsAnError(t *testing.T) {
-	_, err := run(t, "info", "--format", "yaml")
-	if err == nil {
-		t.Fatal("want an error for --format=yaml, got nil")
+	// Every command inherits --format from the root, so every command must
+	// reject a bad one — not just the one that happened to get a test.
+	for _, name := range []string{"version", "info"} {
+		_, err := run(t, name, "--format", "yaml")
+		if err == nil {
+			t.Errorf("%s: want an error for --format=yaml, got nil", name)
+			continue
+		}
+		if !strings.Contains(err.Error(), "yaml") {
+			t.Errorf("%s: error should name the bad format, got: %v", name, err)
+		}
 	}
-	if !strings.Contains(err.Error(), "yaml") {
-		t.Errorf("error should name the bad format, got: %v", err)
+}
+
+func TestOutputFormatRequiresTheFlagToBeRegistered(t *testing.T) {
+	// A command attached anywhere other than under NewRootCommand does not
+	// inherit --format. That is a wiring mistake, and outputFormat reports it
+	// rather than silently pretending the format was "text".
+	if _, err := outputFormat(&cobra.Command{}); err == nil {
+		t.Fatal("want an error when the format flag is not registered, got nil")
 	}
 }
 
@@ -101,6 +118,35 @@ func TestCommandsRejectStrayArguments(t *testing.T) {
 		if _, err := run(t, name, "extra"); err == nil {
 			t.Errorf("%s: want an error for a stray argument, got nil", name)
 		}
+	}
+}
+
+func TestExecuteRunsTheRealCommandTree(t *testing.T) {
+	// Execute is the seam main() calls: it reads os.Args and writes to
+	// os.Stdout, which is the one path the buffer-based helper above cannot
+	// reach. Swap both, run it for real, and read back what it printed.
+	f, err := os.CreateTemp(t.TempDir(), "stdout")
+	if err != nil {
+		t.Fatalf("CreateTemp: %v", err)
+	}
+
+	origArgs, origStdout := os.Args, os.Stdout
+	t.Cleanup(func() { os.Args, os.Stdout = origArgs, origStdout })
+	os.Args, os.Stdout = []string{"mindhippo", "version"}, f
+
+	if err := Execute(); err != nil {
+		t.Fatalf("Execute: %v", err)
+	}
+	if err := f.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+
+	out, err := os.ReadFile(f.Name())
+	if err != nil {
+		t.Fatalf("ReadFile: %v", err)
+	}
+	if got := strings.TrimSpace(string(out)); got != version.String() {
+		t.Errorf("Execute printed %q, want %q", got, version.String())
 	}
 }
 

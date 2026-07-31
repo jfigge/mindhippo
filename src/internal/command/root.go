@@ -8,6 +8,9 @@
 // the root in [NewRootCommand], so the whole tree can be built fresh — which is
 // what makes it testable against a buffer instead of a terminal.
 //
+// For that to hold, commands print through cmd.OutOrStdout() and never to
+// os.Stdout directly. A stray fmt.Println is invisible to the tests.
+//
 // Commands land here as the stages that need them arrive: train and predict in
 // feature 40, model in 40, serve in 50, dataset in 30, chat in 90.
 package command
@@ -16,7 +19,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"os"
 
 	"github.com/spf13/cobra"
 )
@@ -89,13 +91,4 @@ func writeJSON(w io.Writer, v any) error {
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
 	return enc.Encode(v)
-}
-
-// stdout is the writer a command should print to. Going through the cobra
-// command rather than os.Stdout directly is what lets tests capture output.
-func stdout(cmd *cobra.Command) io.Writer {
-	if out := cmd.OutOrStdout(); out != nil {
-		return out
-	}
-	return os.Stdout
 }

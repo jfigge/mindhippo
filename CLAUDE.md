@@ -49,12 +49,28 @@ make e2e        # integration suite (feature 50 on)
 make lint       # golangci-lint
 make fmt        # format (gofumpt)
 make vuln       # govulncheck
+make cover      # per-package coverage with the 90% gate enforced
 make dataset    # fetch MNIST into data/ (feature 30 on)
 make train      # train the digit classifier (feature 40 on)
 make help       # list every target
 ```
 
-Keep `make` (which includes `test -race`) and `make vuln` green before pushing.
+## Definition of done — run this before reporting any task complete
+
+**No task is finished until `fmt`, `lint`, and `test` have all been run and are
+all green.** Not "the code looks right", not "it compiled" — run them.
+
+```console
+make fmt && make lint && make test     # or just: make
+```
+
+This is not a pre-push ritual, it is the completion gate for **every** request,
+including one-line changes. A change that has not been formatted, linted, and
+tested is not done, and reporting it as done is wrong.
+
+Then report the actual result. If a test fails, say so and show the output; if
+you skipped a step, say which. Never describe work as verified that you did not
+verify. `make vuln` additionally before pushing.
 
 ## How work is organised
 
@@ -84,6 +100,35 @@ Stages, in order, one at a time — the sibling-project process.
   `spf13/cobra`, and nothing else. Any addition needs an entry in `NOTICE` and a
   line in master §2.1. **No cgo**: `CGO_ENABLED=0` must build.
 - **No hosted model at runtime, ever.** No stage may call a model provider.
+- **No god files.** One file holds one coherent concern, and its name says which.
+  A non-test `.go` file over **300 lines** is a smell to act on; over **500** it
+  gets split, not justified. The same applies to the things inside it: a type with
+  unrelated responsibilities, a function past ~60 lines, or a parameter list past
+  ~5 all mean the seam is in the wrong place.
+
+  **There is no `util.go`, `helpers.go`, `common.go`, or `misc.go` in this
+  repository, and there never will be.** Those are god files with a modest name —
+  they start as two harmless functions and end as the place everything lands
+  because nobody had to decide where it belonged. If a helper has no obvious home,
+  that is information: the missing concept has not been named yet. Name it.
+
+  Feature 10's split is the model to copy — `shape.go`, `autograd.go`,
+  `ops_elementwise.go`, `ops_reduce.go`, `ops_matmul.go`, `ops_shape.go`,
+  `gradcheck.go` — each file one idea, readable start to finish in a sitting.
+  Test files may run longer where table-driven cases justify it, but they split by
+  the same concerns as the code they cover.
+- **Test coverage is ≥ 90 % for every package under `internal/`**, enforced by
+  `make cover` and by CI — not an aspiration, a gate. `cmd/` (a `main` that only
+  delegates) and packages holding nothing but a `doc.go` are exempt.
+
+  Coverage is a floor, not a target: 90 % of statements executed says nothing
+  about whether the assertions were meaningful. The gradcheck rule below, the
+  optimiser tests that assert convergence to a **closed-form** minimum, and
+  feature 20's no-hidden-layer negative control are what make the number mean
+  something. **Never chase the percentage with tests that execute code without
+  asserting on it** — if a branch is genuinely not worth testing, the honest fix is
+  usually to delete the branch. Dead defensive code that cannot be reached is not
+  protection; it is uncovered lines pretending to be.
 - **Every differentiable operation ships a numerical gradient check.** Analytic
   gradient vs. central finite difference `(f(x+h) − f(x−h)) / 2h`, relative
   tolerance, `h = 1e-3` for float32. **An op without a gradcheck test is an

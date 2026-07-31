@@ -110,7 +110,8 @@ with a hidden layer computes something a linear model provably cannot.
   parameter count.
 - `Parameters()` order is stable across runs and across construction of an identical
   architecture — asserted by a test, because feature 40 serialises against it.
-- `go test ./internal/nn/ -race -cover` ≥ 90 %, under 15 seconds.
+- `make cover` passes: `internal/nn` is at **≥90 %**, and `go test ./internal/nn/
+  -race` completes in under 15 seconds.
 - `make` green.
 
 ## Constraints

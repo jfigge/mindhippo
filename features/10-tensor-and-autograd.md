@@ -122,8 +122,8 @@ package documentation.
 - A three-layer chain of `MatMul` → `Add` → elementwise built by hand (no `nn` package —
   it does not exist yet) trains a toy least-squares fit to near-zero loss via manual
   gradient descent, proving the engine end-to-end.
-- `go test ./internal/tensor/ -race -cover` shows **≥90 % coverage** and completes in
-  under 10 seconds.
+- `make cover` passes: `internal/tensor` is at **≥90 %**, and `go test
+  ./internal/tensor/ -race` completes in under 10 seconds.
 - `make` green.
 
 ## Constraints
