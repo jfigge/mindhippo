@@ -50,8 +50,8 @@ for the architecture and the rules no stage may contradict.
 | # | Stage | State |
 |--:|-------|-------|
 | 00 | Project scaffold · Makefile · CI · `mindhippo` binary | ✅ done |
-| 10 | Tensor core & reverse-mode autograd | ⬜ next |
-| 20 | Layers, losses & optimisers — a network that learns XOR | ⬜ |
+| 10 | Tensor core & reverse-mode autograd | ✅ done |
+| 20 | Layers, losses & optimisers — a network that learns XOR | ⬜ next |
 | 30 | Datasets, batching & the MNIST pipeline | ⬜ |
 | 40 | The digit classifier · `mindhippo train` · the `.mh` format | ⬜ |
 | 50 | Inference server · `/v1` API · Swagger UI | ⬜ |
