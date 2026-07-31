@@ -1,0 +1,81 @@
+/* Copyright (c) the mindhippo authors
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Design tokens. Every colour, space and radius in app.css comes from here, so
+ * the whole console can be retuned from one file — the sibling projects'
+ * convention.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Surfaces and text */
+  --bg: #ffffff;
+  --bg-sunken: #f6f7f9;
+  --panel: #ffffff;
+  --fg: #1a1c20;
+  --fg-muted: #5c6370;
+  --line: #e2e5ea;
+
+  /* The one accent, used sparingly */
+  --accent: #2f6f4f;
+  --accent-fg: #ffffff;
+  --accent-soft: #e8f2ec;
+
+  /* The drawing surface is always dark: MNIST is white ink on black, and the
+     canvas should look like what the model was trained on. */
+  --ink-bg: #101216;
+  --ink-fg: #ffffff;
+
+  --warn: #8a5a1a;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  --radius: 8px;
+  --radius-sm: 4px;
+
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 12px rgb(0 0 0 / 4%);
+  --transition: 120ms ease-out;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #16181c;
+    --bg-sunken: #101216;
+    --panel: #1c1f25;
+    --fg: #e6e8ec;
+    --fg-muted: #9aa3af;
+    --line: #2a2e36;
+
+    --accent: #6fbf8f;
+    --accent-fg: #10120f;
+    --accent-soft: #1e2a24;
+
+    --warn: #d9a05b;
+
+    --shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 14px rgb(0 0 0 / 25%);
+  }
+}
+
+/* Explicit overrides win over the media query in both directions, so a theme
+   toggle can force either look. */
+:root[data-theme="dark"] {
+  --bg: #16181c;
+  --bg-sunken: #101216;
+  --panel: #1c1f25;
+  --fg: #e6e8ec;
+  --fg-muted: #9aa3af;
+  --line: #2a2e36;
+  --accent: #6fbf8f;
+  --accent-fg: #10120f;
+  --accent-soft: #1e2a24;
+  --warn: #d9a05b;
+}

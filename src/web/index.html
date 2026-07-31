@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mindhippo console</title>
+<link rel="stylesheet" href="/ui/styles/theme.css">
+<link rel="stylesheet" href="/ui/styles/app.css">
+</head>
+<body>
+<header class="app-header">
+  <h1 class="app-title">mindhippo</h1>
+  <p class="app-tagline">Draw a digit. Watch the network decide what it is.</p>
+  <div class="app-model">
+    <label for="model-select">Model</label>
+    <select id="model-select" aria-describedby="model-detail"></select>
+    <span id="model-detail" class="app-model-detail"></span>
+  </div>
+</header>
+
+<main class="console" id="console" hidden>
+  <section class="pane pane--draw" aria-labelledby="draw-heading">
+    <h2 id="draw-heading" class="pane-title">Your drawing</h2>
+
+    <div class="canvas-frame">
+      <canvas id="draw-canvas" width="280" height="280"
+              aria-label="Drawing area. Draw a single digit with the mouse, a finger, or a stylus."
+              role="img"></canvas>
+      <p class="canvas-hint" id="canvas-hint">Draw a digit from 0 to 9</p>
+    </div>
+
+    <div class="controls">
+      <button type="button" id="clear-button">Clear</button>
+      <label class="control-inline">
+        Brush
+        <input type="range" id="brush-size" min="8" max="32" value="20"
+               aria-label="Brush size">
+      </label>
+    </div>
+  </section>
+
+  <section class="pane pane--result" aria-labelledby="result-heading">
+    <h2 id="result-heading" class="pane-title">What the network sees</h2>
+
+    <div class="verdict">
+      <div class="verdict-digit" id="verdict-digit" aria-hidden="true">–</div>
+      <div class="verdict-detail">
+        <div class="verdict-confidence" id="verdict-confidence">waiting for a drawing</div>
+        <div class="verdict-timing" id="verdict-timing"></div>
+      </div>
+    </div>
+
+    <!-- The single source of truth for assistive technology: the chart below is
+         decorative, this is the announcement. -->
+    <p class="visually-hidden" id="verdict-live" role="status" aria-live="polite"></p>
+
+    <h3 class="section-title">Probability for each digit</h3>
+    <div class="chart" id="chart" aria-hidden="true"></div>
+
+    <div class="insight">
+      <figure class="insight-item">
+        <figcaption>Input, as the model receives it</figcaption>
+        <canvas id="preprocessed-canvas" width="28" height="28"
+                aria-label="The 28 by 28 image after preprocessing" role="img"></canvas>
+        <p class="insight-note">Cropped, scaled to a 20&times;20 box, centred by mass</p>
+      </figure>
+
+      <figure class="insight-item insight-item--wide">
+        <figcaption>First hidden layer</figcaption>
+        <canvas id="activation-canvas" width="128" height="16"
+                aria-label="Activity of the hidden layer units" role="img"></canvas>
+        <p class="insight-note" id="activation-note">One cell per unit; brighter means more active</p>
+      </figure>
+    </div>
+  </section>
+</main>
+
+<div class="empty-state" id="empty-state" hidden>
+  <h2>No models loaded</h2>
+  <p>This server has nothing to serve yet. Train a digit classifier:</p>
+  <pre>make dataset
+make train
+./build/mindhippo serve --models build</pre>
+  <p>Then reload this page. The <a href="/docs">API reference</a> works meanwhile.</p>
+</div>
+
+<footer class="app-footer">
+  <a href="/docs">API reference</a> ·
+  <a href="/openapi.yaml">OpenAPI spec</a> ·
+  every tensor operation behind this page is first-party Go
+</footer>
+
+<script type="module" src="/ui/scripts/app.js"></script>
+</body>
+</html>

@@ -5,6 +5,7 @@ package nn
 
 import (
 	"math"
+	"slices"
 	"strings"
 	"testing"
 
@@ -346,5 +347,41 @@ func TestSummaryOfASingleLayer(t *testing.T) {
 	}
 	if got := Summary(ReLU{}); !strings.Contains(got, "-") {
 		t.Errorf("a parameterless module should show a dash:\n%s", got)
+	}
+}
+
+func TestForwardTraceReturnsEveryLayerOutput(t *testing.T) {
+	// The console renders the hidden layer from this. It must return one entry
+	// per layer, in order, ending with the same value Forward would give.
+	model := NewSequential(
+		NewDense(4, 6, seeded()),
+		ReLU{},
+		NewDense(6, 3, seeded()),
+	)
+	x := mat([]int{2, 4}, 0.5, -1, 1.5, 2, 0.25, -0.75, 1, 0.1)
+
+	trace := model.ForwardTrace(x)
+	if len(trace) != 3 {
+		t.Fatalf("%d entries, want one per layer (3)", len(trace))
+	}
+
+	wantShapes := [][]int{{2, 6}, {2, 6}, {2, 3}}
+	for i, want := range wantShapes {
+		if got := trace[i].Shape(); !slices.Equal(got, want) {
+			t.Errorf("trace[%d] shape %v, want %v", i, got, want)
+		}
+	}
+
+	// The last entry must equal an ordinary forward pass.
+	if got, want := trace[len(trace)-1].Data(), model.Forward(x).Data(); !slices.Equal(got, want) {
+		t.Errorf("the final trace entry differs from Forward:\n got %v\n want %v", got, want)
+	}
+
+	// The entry after the ReLU is what the console shows, so it must be
+	// non-negative — proof it is reading the activation and not the raw scores.
+	for i, v := range trace[1].Data() {
+		if v < 0 {
+			t.Errorf("post-ReLU activation %d is %v, cannot be negative", i, v)
+		}
 	}
 }

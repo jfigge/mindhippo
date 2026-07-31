@@ -15,7 +15,7 @@ import (
 // machine offline, which for a project whose whole premise is "no hosted
 // service" is the only consistent choice.
 
-//go:embed openapi.yaml api.html
+//go:embed openapi.yaml api.html index.html styles scripts
 var assets embed.FS
 
 // Assets are resolved at init rather than on every request.
@@ -39,6 +39,19 @@ func OpenAPI() []byte { return openAPISpec }
 // APIReference returns the human-readable API page served at /docs.
 func APIReference() []byte { return apiReference }
 
+// Console returns the console's index page.
+func Console() []byte { return consolePage }
+
+var consolePage = mustAsset("index.html")
+
+// ConsoleAsset returns one of the console's stylesheets or scripts by its path
+// relative to this package, or an error if there is no such asset.
+func ConsoleAsset(name string) ([]byte, error) { return assets.ReadFile(name) }
+
+// Assets exposes the embedded filesystem for callers that want to walk it — the
+// `make ui` check reads every file to verify the page's references resolve.
+func Assets() fs.FS { return assets }
+
 func mustAsset(name string) []byte {
 	b, err := assets.ReadFile(name)
 	if err != nil {
@@ -46,6 +59,3 @@ func mustAsset(name string) []byte {
 	}
 	return b
 }
-
-// Assets exposes the embedded filesystem, for serving the console in feature 60.
-func Assets() fs.FS { return assets }

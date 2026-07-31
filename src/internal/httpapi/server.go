@@ -97,6 +97,7 @@ func (s *Server) registerRoutes() {
 	s.route("POST /v1/models/{name}/predict", s.handlePredict)
 
 	s.registerDocs()
+	s.registerConsole()
 }
 
 // Routes returns every registered pattern.

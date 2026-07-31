@@ -50,6 +50,25 @@ func (s *Sequential) Forward(x *tensor.Tensor) *tensor.Tensor {
 	return x
 }
 
+// ForwardTrace runs x through the chain and returns **every layer's output**,
+// in order, rather than only the last.
+//
+// It exists so the console can show what the hidden layers are doing. "Hidden
+// layer" is an unhelpful name for something you can simply look at: render the
+// 128 activations after the first ReLU as a strip that changes while you draw,
+// and the abstraction becomes a concrete thing responding to your input.
+//
+// The extra cost is nothing — the intermediates were computed anyway; this just
+// keeps a reference to each instead of letting it fall out of scope.
+func (s *Sequential) ForwardTrace(x *tensor.Tensor) []*tensor.Tensor {
+	trace := make([]*tensor.Tensor, 0, len(s.layers))
+	for _, layer := range s.layers {
+		x = layer.Forward(x)
+		trace = append(trace, x)
+	}
+	return trace
+}
+
 // Parameters returns every layer's parameters, in layer order.
 func (s *Sequential) Parameters() []*tensor.Tensor {
 	var params []*tensor.Tensor

@@ -55,8 +55,8 @@ for the architecture and the rules no stage may contradict.
 | 30 | Datasets, batching & the MNIST pipeline | ✅ done |
 | 40 | The digit classifier · `mindhippo train` · the `.mh` format | ✅ done — **97.94%** |
 | 50 | Inference server · `/v1` API · API reference | ✅ done |
-| 60 | Web console at `/ui` — draw a digit, watch it classified | ⬜ next |
-| 70 | Convolutional networks | ⬜ |
+| 60 | Web console at `/ui` — draw a digit, watch it classified | ✅ done |
+| 70 | Convolutional networks | ⬜ next |
 | 80 | Tokenisers, vocabularies & word embeddings | ⬜ |
 | 90 | Chat v1 — intent classification & retrieval | ⬜ |
 | 100 | Recurrent networks & character generation | ⬜ |
@@ -101,8 +101,14 @@ curl -s -X POST localhost:8300/v1/models/digits/predict \
   -H 'content-type: image/png' --data-binary @my-digit.png | jq .
 ```
 
-The API reference is at `/docs`, the spec at `/openapi.yaml`. The browser
-console you draw in arrives with feature 60.
+Then open **http://127.0.0.1:8300/ui** and draw a digit with the mouse.
+
+![The mindhippo console classifying a hand-drawn 3](docs/images/console.jpg)
+
+The console shows the whole picture: the probability for every digit, the 28×28
+image the model actually received after preprocessing, and the 128 hidden units
+lighting up as you draw. The API reference is at `/docs`, the spec at
+`/openapi.yaml`.
 
 ## Layout
 

@@ -195,8 +195,11 @@ train: build ## Train the digit classifier on MNIST → build/digits.mh
 fuzz: ## Fuzz the model-file loader, the only parser of untrusted input
 	$(GO) -C $(SRC) test ./internal/model/ -run FuzzLoad -fuzz FuzzLoad -fuzztime $(or $(FUZZTIME),30s)
 
-ui: ## Verify the embedded web console assets (arrives in feature 60)
-	@echo "ui: no console assets yet — arrives with feature 60 (features/60-web-console.md)"
+ui: ## Verify the embedded console assets and run the browser-side unit tests
+	$(GO) -C $(SRC) test ./web/ -count=1
+	@command -v node >/dev/null 2>&1 \
+		&& (cd $(SRC)/web/scripts && node --test) \
+		|| echo "node not installed; skipping the browser-side unit tests. CI runs them."
 
 # ---- docs & site ----
 docs: ## Build the user guide (arrives in feature 150)

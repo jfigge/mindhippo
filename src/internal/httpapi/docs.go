@@ -49,15 +49,14 @@ func (s *Server) handleDocs(w http.ResponseWriter, _ *http.Request) {
 	writeHTML(w, web.APIReference())
 }
 
-// handleRoot redirects to the console once it exists, and to the API reference
-// until then. Registering "GET /" also makes every unmatched path land here
-// rather than on net/http's bare 404 page.
+// handleRoot sends people to the console. Registering "GET /" also makes every
+// unmatched path land here rather than on net/http's bare 404 page.
 func (s *Server) handleRoot(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" {
 		respondErrors(w, http.StatusNotFound, "no such path: "+r.URL.Path)
 		return
 	}
-	http.Redirect(w, r, "/docs", http.StatusFound)
+	http.Redirect(w, r, "/ui", http.StatusFound)
 }
 
 // writeHTML serves a page with a strict content-security policy.
