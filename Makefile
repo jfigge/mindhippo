@@ -56,7 +56,7 @@ export CGO_ENABLED := 0
 
 .PHONY: all help version info install dev debug fmt fmt-check lint test cover e2e vuln \
 	build build-mac build-linux build-win dist-mac dist-linux dist-win \
-	sign-mac sign-win release dataset dataset-info train ui docs site clean
+	sign-mac sign-win release dataset dataset-info train fuzz ui docs site clean
 
 # ---- meta ----
 all: clean fmt lint test build ## Full pipeline: clean → fmt → lint → test → build
@@ -187,10 +187,13 @@ dataset: ## Fetch MNIST into data/ (verifies SHA-256; the only network call)
 dataset-info: ## Describe the fetched dataset (make dataset-info SHOW=3 to draw examples)
 	$(GO) -C $(SRC) run $(PKG) dataset info --dir $(DATA_DIR) --show $(or $(SHOW),0)
 
-train: ## Train the digit classifier (arrives in feature 40)
-	@echo "train: not wired yet — arrives with feature 40 (features/40-digit-classifier.md)"
-	@echo "       it will run: mindhippo train mlp --seed 42 --out build/digits.mh"
-	@exit 1
+train: build ## Train the digit classifier on MNIST → build/digits.mh
+	@mkdir -p $(BUILD_DIR)
+	$(BUILD_DIR)/$(BIN) train $(or $(ARCH),mlp) --data $(DATA_DIR) \
+		--seed $(or $(SEED),42) --out $(BUILD_DIR)/digits.mh
+
+fuzz: ## Fuzz the model-file loader, the only parser of untrusted input
+	$(GO) -C $(SRC) test ./internal/model/ -run FuzzLoad -fuzz FuzzLoad -fuzztime $(or $(FUZZTIME),30s)
 
 ui: ## Verify the embedded web console assets (arrives in feature 60)
 	@echo "ui: no console assets yet — arrives with feature 60 (features/60-web-console.md)"

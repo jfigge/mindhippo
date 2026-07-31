@@ -53,8 +53,8 @@ for the architecture and the rules no stage may contradict.
 | 10 | Tensor core & reverse-mode autograd | ✅ done |
 | 20 | Layers, losses & optimisers — a network that learns XOR | ✅ done |
 | 30 | Datasets, batching & the MNIST pipeline | ✅ done |
-| 40 | The digit classifier · `mindhippo train` · the `.mh` format | ⬜ next |
-| 50 | Inference server · `/v1` API · Swagger UI | ⬜ |
+| 40 | The digit classifier · `mindhippo train` · the `.mh` format | ✅ done — **97.94%** |
+| 50 | Inference server · `/v1` API · Swagger UI | ⬜ next |
 | 60 | Web console at `/ui` — draw a digit, watch it classified | ⬜ |
 | 70 | Convolutional networks | ⬜ |
 | 80 | Tokenisers, vocabularies & word embeddings | ⬜ |
@@ -80,14 +80,18 @@ make
 make help
 ```
 
-Once feature 40 lands, the arc is:
+Train a digit classifier and use it:
 
 ```console
-make dataset                                    # fetch MNIST
-mindhippo train mlp --seed 42 --out digits.mh   # ~97% test accuracy, a few minutes
-mindhippo model inspect digits.mh               # architecture + provenance + metrics
-mindhippo serve --models .                      # then open http://127.0.0.1:8300/ui
+make dataset                     # fetch MNIST (~11 MB, checksum-verified)
+make train                       # 97.94% test accuracy in about 90 seconds
+
+./build/mindhippo model inspect build/digits.mh
+./build/mindhippo predict --model build/digits.mh --dataset-index 0 --show
+./build/mindhippo predict --model build/digits.mh my-digit.png
 ```
+
+`make serve` and the browser console arrive with features 50 and 60.
 
 ## Layout
 

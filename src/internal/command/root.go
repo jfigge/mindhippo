@@ -61,6 +61,9 @@ func NewRootCommand() *cobra.Command {
 		newVersionCommand(),
 		newInfoCommand(),
 		newDatasetCommand(),
+		newTrainCommand(),
+		newPredictCommand(),
+		newModelCommand(),
 	)
 
 	return root
